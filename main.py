@@ -5,6 +5,18 @@ from configs import settings
 import requests
 from utils import verify_api_key
 
+
+def _kubo_api_base() -> str:
+    """Kubo API base without the /api/v0 path, e.g. http://kubo:5001."""
+    raw = (settings.kubo_api_url or "http://localhost:5001").strip()
+    return raw.split("/api/v0")[0].rstrip("/")
+
+
+def _kubo_gateway_base() -> str:
+    """Kubo gateway base, e.g. http://kubo:8080."""
+    return (settings.kubo_gateway_url or "http://localhost:8081").rstrip("/")
+
+
 app = FastAPI(
     title=settings.app_name,
     debug=settings.debug if settings.is_dev else False,
@@ -35,9 +47,10 @@ async def upload_ipfs(
     file_content = await file.read()
 
     response_ = requests.post(
-        "http://localhost:5001/api/v0/add",
+        f"{_kubo_api_base()}/api/v0/add",
         files={"file": (file.filename, file_content, file.content_type)},
         params={"cid-version": 1, "pin": "true"},
+        timeout=60,
     )
 
     resp = response_.json()
@@ -50,7 +63,10 @@ async def upload_ipfs(
 @app.get("/api/ipfs/{cid}")
 async def get_ipfs(cid: str):
 
-    response = requests.get(f"http://localhost:8081/ipfs/{cid}")
+    response = requests.get(
+        f"{_kubo_gateway_base()}/ipfs/{cid}",
+        timeout=60,
+    )
     content_type = response.headers.get("Content-Type", "application/octet-stream")
 
     return Response(content=response.content, media_type=content_type)

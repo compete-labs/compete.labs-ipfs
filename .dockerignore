@@ -1,0 +1,15 @@
+.git
+.gitignore
+.env
+.venv
+venv
+env
+__pycache__
+*.py[cod]
+*.pdf
+*.jpeg
+*.jpg
+*.png
+.vscode
+*.log
+docker-compose*.yml
